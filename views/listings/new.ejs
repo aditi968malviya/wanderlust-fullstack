@@ -1,98 +1,130 @@
 <% layout("/layouts/boilerplate") %>
-<body>
-    <div class="row">
-        <div class="col-8 offset-2" >
-    <div class="container mt-4">
 
-<h2 class="mb-4">Create New Listing</h2>
+<div class="row justify-content-center mt-4">
+  <div class="col-12 col-md-8 col-lg-6">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-4">
+        <h2 class="mb-4 fw-bold">Create New Listing</h2>
 
-<form action="/listings" method="POST" novalidate class="needs-validation">
+        <form
+          action="/listings"
+          method="POST"
+          novalidate
+          class="needs-validation"
+          id="new-listing-form"
+        >
+          <div class="mb-3">
+            <label class="form-label">Title</label>
+            <input
+              type="text"
+              name="listing[title]"
+              class="form-control"
+              placeholder="Enter listing title"
+              required
+            />
+            <div class="valid-feedback">Looks good!</div>
+            <div class="invalid-feedback">Title is required.</div>
+          </div>
 
-<div class="mb-3">
-<label class="form-label">Title</label>
-<input type="text" name="listing[title]" class="form-control" placeholder="Enter listing title" required>
- <div class="valid-feedback">Title looks good</div>
- <div class="invalid-feedback">Title required</div>
+          <div class="mb-3">
+            <label class="form-label">Description</label>
+            <textarea
+              name="listing[description]"
+              class="form-control"
+              rows="4"
+              placeholder="Describe your place…"
+              required
+            ></textarea>
+            <div class="invalid-feedback">Please enter a description.</div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Image URL <span class="text-muted small">(optional — a default image will be used)</span></label>
+            <input
+              type="text"
+              name="listing[image][url]"
+              class="form-control"
+              placeholder="https://images.unsplash.com/…"
+            />
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-4">
+              <label class="form-label">Price (₹ per night)</label>
+              <input
+                type="number"
+                name="listing[price]"
+                class="form-control"
+                placeholder="e.g. 2500"
+                min="0"
+                required
+              />
+              <div class="invalid-feedback">Please enter a valid price.</div>
+            </div>
+            <div class="col-md-8">
+              <label class="form-label">Country</label>
+              <input
+                type="text"
+                name="listing[country]"
+                class="form-control"
+                placeholder="India"
+                required
+              />
+              <div class="invalid-feedback">Country is required.</div>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-4">
+              <label class="form-label">City <span class="text-muted small">(optional)</span></label>
+              <input
+                type="text"
+                name="listing[city]"
+                class="form-control"
+                placeholder="e.g. Jaipur"
+              />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">State <span class="text-muted small">(optional)</span></label>
+              <input
+                type="text"
+                name="listing[state]"
+                class="form-control"
+                placeholder="e.g. Rajasthan"
+              />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Property Type</label>
+              <select name="listing[propertyType]" class="form-select">
+                <option value="Other">Select type</option>
+                <% for (let pt of ["Hotel", "Villa", "Apartment", "Cottage", "Resort", "Homestay", "Hostel", "Other"]) { %>
+                  <option value="<%= pt %>"><%= pt %></option>
+                <% } %>
+              </select>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label">Location</label>
+            <input
+              type="text"
+              name="listing[location]"
+              class="form-control"
+              placeholder="City or area name"
+              required
+            />
+            <div class="invalid-feedback">Location is required.</div>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-dark add-btn" id="create-listing-btn">
+              <i class="fa-solid fa-plus me-1"></i>Create Listing
+            </button>
+            <a href="/listings" class="btn btn-outline-secondary" id="cancel-new-btn">Cancel</a>
+          </div>
+        </form>
+
+      </div>
+    </div>
+  </div>
 </div>
-
-<div class="mb-3">
-<label class="form-label">Description</label>
-<textarea name="listing[description]" class="form-control" rows="3"required ></textarea>
-<div class="invalid-feedback">Please enter a short description</div>
-</div>
-
-<div class="mb-3">
-<label class="form-label">Image URL</label>
-<input type="text" name="listing[image][url]" class="form-control" placeholder="Paste image URL">
-</div>
-
-<div class="row">
-<div class="mb-3 col-md-4">
-<label class="form-label">Price</label>
-<input type="number" name="listing[price]" class="form-control" required>
-<div class="invalid-feedback">price should be valid</div>
-</div>
-<div class="mb-3 col-md-8">
-<label class="form-label">Country</label>
-<input type="text" name="listing[country]" class="form-control" required >
-<div class="invalid-feedback">Country name should be valid</div>
-</div> 
-</div>
-
-<div class="mb-3">
-<label class="form-label">Location</label>
-<input type="text" name="listing[location]" class="form-control" required>
-<div class="invalid-feedback">Location should be valid</div>
-</div>
-
-
-
-<button class="btn btn-dark add-btn">Create Listing</button>
-
-</form>
-
-</div>
-</div>
-</div>
-
-</body>
-
-
-    <!-- <h1>Create New Listing</h1>
-
-<form action="/listings" method="POST">
-
-<label>Title</label>
-<input type="text" name="title" required>
-
-<br><br>
-
-<label>Description</label>
-<textarea name="description"></textarea>
-
-<br><br>
-
-<label>Image URL</label>
-<input type="text" name="image">
-
-<br><br>
-
-<label>Price</label>
-<input type="number" name="price">
-
-<br><br>
-
-<label>Location</label>
-<input type="text" name="location">
-
-<br><br>
-
-<label>Country</label>
-<input type="text" name="country">
-
-<br><br>
-
-<button type="submit">Create Listing</button>
-
-</form> -->
-</body>

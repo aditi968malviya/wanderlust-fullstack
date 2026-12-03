@@ -1,81 +1,240 @@
 <% layout("/layouts/boilerplate") %>
 
-<body>
-<div class="container mt-4">
+<%
+  const hasFilters = Boolean(search || country || state || city || (propertyType && propertyType !== "All") || minPrice || maxPrice);
+  const buildPageUrl = (p) => {
+    const params = new URLSearchParams();
+    if (search) params.set("search", search);
+    if (country) params.set("country", country);
+    if (state) params.set("state", state);
+    if (city) params.set("city", city);
+    if (propertyType) params.set("propertyType", propertyType);
+    if (minPrice) params.set("minPrice", minPrice);
+    if (maxPrice) params.set("maxPrice", maxPrice);
+    params.set("page", p);
+    return "/listings?" + params.toString();
+  };
+%>
 
-<h1 class="mb-4">All Listings</h1>
+<div class="container mt-4 mb-5">
 
+  <!-- Header row: title + add button -->
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+      <h1 class="mb-0 fw-bold">Explore Stays</h1>
+      <p class="text-muted small mb-0">Find unique hotels, villas, cottages, and homestays across India and beyond.</p>
+    </div>
+    <% if (currUser) { %>
+      <a href="/listings/new" class="btn btn-dark btn-sm">
+        <i class="fa-solid fa-plus me-1"></i>Add Listing
+      </a>
+    <% } %>
+  </div>
 
+  <!-- Search & filter bar -->
+  <form class="card border-0 shadow-sm p-3 mb-4 bg-white" method="GET" action="/listings" id="filter-form">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-4 col-lg-3">
+        <label for="search-input" class="form-label small text-muted mb-1">Search</label>
+        <input
+          type="text"
+          class="form-control"
+          name="search"
+          id="search-input"
+          placeholder="Title, city, state…"
+          value="<%= search %>"
+        />
+      </div>
 
-<div class="row">
+      <div class="col-6 col-md-4 col-lg-2">
+        <label for="country-filter" class="form-label small text-muted mb-1">Country</label>
+        <select class="form-select" name="country" id="country-filter">
+          <option value="">All Countries</option>
+          <% for(let c of countries) { %>
+            <option value="<%= c %>" <%= (country === c) ? "selected" : "" %>><%= c %></option>
+          <% } %>
+        </select>
+      </div>
 
-<% for(let listing of allListings){ %>
+      <div class="col-6 col-md-4 col-lg-2">
+        <label for="state-filter" class="form-label small text-muted mb-1">State</label>
+        <select class="form-select" name="state" id="state-filter">
+          <option value="">All States</option>
+          <% for(let s of states) { %>
+            <option value="<%= s %>" <%= (state === s) ? "selected" : "" %>><%= s %></option>
+          <% } %>
+        </select>
+      </div>
 
-<div class="col-md-4 mb-4">
+      <div class="col-6 col-md-4 col-lg-2">
+        <label for="city-filter" class="form-label small text-muted mb-1">City</label>
+        <select class="form-select" name="city" id="city-filter">
+          <option value="">All Cities</option>
+          <% for(let ct of cities) { %>
+            <option value="<%= ct %>" <%= (city === ct) ? "selected" : "" %>><%= ct %></option>
+          <% } %>
+        </select>
+      </div>
 
-<a href="/listings/<%= listing._id %>" style="text-decoration:none; color:black;">
+      <div class="col-6 col-md-4 col-lg-2">
+        <label for="type-filter" class="form-label small text-muted mb-1">Property Type</label>
+        <select class="form-select" name="propertyType" id="type-filter">
+          <option value="">All Types</option>
+          <% for(let pt of propertyTypes) { %>
+            <option value="<%= pt %>" <%= (propertyType === pt) ? "selected" : "" %>><%= pt %></option>
+          <% } %>
+        </select>
+      </div>
 
-<div class="card h-100">
+      <div class="col-12 col-md-4 col-lg-1 d-flex gap-1">
+        <button type="submit" class="btn btn-dark w-100" id="search-btn" title="Apply Filters">
+          <i class="fa-solid fa-filter"></i>
+        </button>
+        <% if (hasFilters) { %>
+          <a href="/listings" class="btn btn-outline-secondary" id="clear-filter-btn" title="Clear filters">
+            <i class="fa-solid fa-xmark"></i>
+          </a>
+        <% } %>
+      </div>
+    </div>
+  </form>
 
-<img src="<%= listing.image.url %>" class="card-img-top" style="height:250px; object-fit:cover;">
-<div class="card-img-overlay"> </div>
-<div class="card-body">
+  <!-- Result count -->
+  <p class="text-muted small mb-3">
+    Showing <%= allListings.length %> of <%= totalListings %> listing<%= totalListings !== 1 ? "s" : "" %>
+    <% if (hasFilters) { %>
+      — filtered
+      <% if (search) { %>by <strong>"<%= search %>"</strong><% } %>
+      <% if (city) { %> in <strong><%= city %></strong><% } %>
+      <% if (state) { %> (<%= state %>)<% } %>
+      <% if (country) { %> in <strong><%= country %></strong><% } %>
+      <% if (propertyType) { %> &bull; <strong><%= propertyType %></strong><% } %>
+    <% } %>
+  </p>
 
-<h5 class="card-title"><%= listing.title %></h5>
+  <!-- Listing cards -->
+  <% if (allListings.length === 0) { %>
+    <div class="text-center py-5 card border-0 shadow-sm bg-white">
+      <div class="card-body">
+        <i class="fa-solid fa-compass fa-3x text-muted mb-3"></i>
+        <h4 class="text-muted">No listings found</h4>
+        <p class="text-muted">Try a different search term or adjust your filters.</p>
+        <a href="/listings" class="btn btn-dark">View All Listings</a>
+      </div>
+    </div>
+  <% } else { %>
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+      <% for (let listing of allListings) { %>
+        <% const isWishlisted = wishlistIds && wishlistIds.includes(listing._id.toString()); %>
+        <div class="col">
+          <div class="card h-100 listing-card border-0 shadow-sm">
+            <div class="listing-img-wrapper">
+              <a href="/listings/<%= listing._id %>" class="d-block">
+                <img
+                  src="<%= listing.image && listing.image.url ? listing.image.url : 'https://images.unsplash.com/photo-1505691938895-1758d7feb511' %>"
+                  class="card-img-top listing-img"
+                  alt="<%= listing.title %>"
+                  loading="lazy"
+                />
+                <div class="listing-img-overlay"></div>
+              </a>
 
-<p class="card-text">
-₹ <%= listing.price.toLocaleString("en-IN") %>
-</p>
+              <% if (listing.propertyType && listing.propertyType !== "Other") { %>
+                <span class="badge bg-dark bg-opacity-75 position-absolute top-0 start-0 m-2 px-2 py-1">
+                  <%= listing.propertyType %>
+                </span>
+              <% } %>
 
-<!-- <p class="card-text text-muted">
-<%= listing.location %>, <%= listing.country %>
-</p> -->
+              <!-- Wishlist Heart Button -->
+              <form
+                action="/wishlist/<%= listing._id %><%= isWishlisted ? '?_method=DELETE' : '' %>"
+                method="POST"
+                class="wishlist-form-overlay wishlist-form"
+                data-listing-id="<%= listing._id %>"
+                data-wishlisted="<%= isWishlisted ? 'true' : 'false' %>"
+              >
+                <button
+                  type="submit"
+                  class="wishlist-btn <%= isWishlisted ? 'is-wishlisted' : '' %>"
+                  title="<%= isWishlisted ? 'Remove from Wishlist' : 'Save to Wishlist' %>"
+                  aria-label="<%= isWishlisted ? 'Remove from Wishlist' : 'Save to Wishlist' %>"
+                >
+                  <i class="<%= isWishlisted ? 'fa-solid' : 'fa-regular' %> fa-heart"></i>
+                </button>
+              </form>
+            </div>
 
-</div>
+            <a href="/listings/<%= listing._id %>" class="text-decoration-none text-dark listing-card-link card-body d-flex flex-column">
+              <h5 class="card-title fw-semibold mb-1"><%= listing.title %></h5>
+              <p class="card-text text-muted small mb-2">
+                <i class="fa-solid fa-location-dot me-1 text-danger"></i>
+                <% if (listing.city && listing.state) { %>
+                  <%= listing.city %>, <%= listing.state %>
+                <% } else { %>
+                  <%= listing.location %><%= listing.country ? ", " + listing.country : "" %>
+                <% } %>
+              </p>
+              <p class="card-text fw-bold mt-auto mb-0">
+                ₹ <%= (listing.price || 0).toLocaleString("en-IN") %>
+                <span class="text-muted fw-normal small">/ night</span>
+              </p>
+            </a>
+          </div>
+        </div>
+      <% } %>
+    </div>
 
-</div>
+    <!-- Pagination controls -->
+    <% if (totalPages > 1) { %>
+      <nav aria-label="Listings pagination" class="mt-5">
+        <ul class="pagination justify-content-center">
 
-</a>
+          <!-- Previous -->
+          <li class="page-item <%= currentPage <= 1 ? 'disabled' : '' %>">
+            <a class="page-link" id="prev-page-btn"
+              href="<%= buildPageUrl(currentPage - 1) %>"
+              aria-label="Previous">
+              <i class="fa-solid fa-chevron-left"></i>
+            </a>
+          </li>
 
-</div>
-
-<% } %>
-
-</div>
-
-</div>
-
-</body>
-</html>
-
-
-
-
-
-
-
-
-    
-
-<!-- <h1>All Listings</h1> -->
-<!-- <form method="GET" action="/listings/new" >
-    <button >ADD NEW LIST</button>
-
-
-
-
-
-
-
-
-
-<ul>
-    <% for(let listing of allListings) { %>
-        <li>
-            <h3><a href="/listings/<%=listing._id%>"><%= listing.title %></a></h3>
+          <!-- Page numbers (show at most 5 around current) -->
+          <% 
+            let startPage = Math.max(1, currentPage - 2);
+            let endPage   = Math.min(totalPages, currentPage + 2);
+          %>
+          <% if (startPage > 1) { %>
+            <li class="page-item">
+              <a class="page-link" href="<%= buildPageUrl(1) %>">1</a>
             </li>
-        
-    <% } %> -->
-</ul>
+            <% if (startPage > 2) { %><li class="page-item disabled"><span class="page-link">…</span></li><% } %>
+          <% } %>
 
-</body>
+          <% for(let p = startPage; p <= endPage; p++) { %>
+            <li class="page-item <%= p === currentPage ? 'active' : '' %>">
+              <a class="page-link" href="<%= buildPageUrl(p) %>"><%= p %></a>
+            </li>
+          <% } %>
+
+          <% if (endPage < totalPages) { %>
+            <% if (endPage < totalPages - 1) { %><li class="page-item disabled"><span class="page-link">…</span></li><% } %>
+            <li class="page-item">
+              <a class="page-link" href="<%= buildPageUrl(totalPages) %>"><%= totalPages %></a>
+            </li>
+          <% } %>
+
+          <!-- Next -->
+          <li class="page-item <%= currentPage >= totalPages ? 'disabled' : '' %>">
+            <a class="page-link" id="next-page-btn"
+              href="<%= buildPageUrl(currentPage + 1) %>"
+              aria-label="Next">
+              <i class="fa-solid fa-chevron-right"></i>
+            </a>
+          </li>
+
+        </ul>
+      </nav>
+    <% } %>
+
+  <% } %>
+</div>

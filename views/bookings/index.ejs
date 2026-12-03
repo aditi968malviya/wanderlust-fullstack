@@ -1,0 +1,279 @@
+<% layout("/layouts/boilerplate") %>
+
+<%
+  function formatBookingDate(d) {
+    return new Date(d).toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC"
+    });
+  }
+
+  function statusBadgeClass(status) {
+    if (status === "Confirmed") return "bg-success";
+    if (status === "Cancelled") return "bg-secondary";
+    return "bg-warning text-dark";
+  }
+%>
+
+<div class="container mt-4 mb-5">
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+      <h1 class="fw-bold mb-1">
+        <i class="fa-solid fa-calendar-check me-2 text-danger"></i>My Bookings
+      </h1>
+      <p class="text-muted mb-0">Manage your upcoming stays and booking requests for your properties.</p>
+    </div>
+    <a href="/listings" class="btn btn-outline-dark btn-sm">
+      <i class="fa-solid fa-compass me-1"></i>Browse Stays
+    </a>
+  </div>
+
+  <!-- Tabs: My Trips vs Property Requests -->
+  <ul class="nav nav-tabs mb-4" id="bookingTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+      <button
+        class="nav-link <%= activeTab === 'trips' ? 'active fw-semibold' : '' %>"
+        id="trips-tab"
+        data-bs-toggle="tab"
+        data-bs-target="#trips-pane"
+        type="button"
+        role="tab"
+        aria-controls="trips-pane"
+        aria-selected="<%= activeTab === 'trips' ? 'true' : 'false' %>"
+      >
+        <i class="fa-solid fa-suitcase-rolling me-1"></i>My Trips
+        <span class="badge bg-dark ms-1"><%= myBookings.length %></span>
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button
+        class="nav-link <%= activeTab === 'requests' ? 'active fw-semibold' : '' %>"
+        id="requests-tab"
+        data-bs-toggle="tab"
+        data-bs-target="#requests-pane"
+        type="button"
+        role="tab"
+        aria-controls="requests-pane"
+        aria-selected="<%= activeTab === 'requests' ? 'true' : 'false' %>"
+      >
+        <i class="fa-solid fa-house-user me-1"></i>Booking Requests for My Properties
+        <% if (pendingRequestsCount > 0) { %>
+          <span class="badge bg-danger ms-1"><%= pendingRequestsCount %> pending</span>
+        <% } else { %>
+          <span class="badge bg-secondary ms-1"><%= ownerRequests.length %></span>
+        <% } %>
+      </button>
+    </li>
+  </ul>
+
+  <div class="tab-content" id="bookingTabsContent">
+    <!-- Tab 1: My Trips -->
+    <div
+      class="tab-pane fade <%= activeTab === 'trips' ? 'show active' : '' %>"
+      id="trips-pane"
+      role="tabpanel"
+      aria-labelledby="trips-tab"
+    >
+      <% if (myBookings.length === 0) { %>
+        <div class="card border-0 shadow-sm text-center py-5 px-3">
+          <div class="card-body">
+            <i class="fa-regular fa-calendar-xmark fa-3x text-muted mb-3"></i>
+            <h4 class="fw-semibold">No bookings yet</h4>
+            <p class="text-muted mb-4">When you book a stay on WanderLust, your reservations will appear here.</p>
+            <a href="/listings" class="btn btn-dark px-4">Explore Listings</a>
+          </div>
+        </div>
+      <% } else { %>
+        <div class="row g-4">
+          <% for (let booking of myBookings) { %>
+            <div class="col-12">
+              <div class="card border-0 shadow-sm booking-card">
+                <div class="row g-0 align-items-center">
+                  <div class="col-md-3">
+                    <img
+                      src="<%= booking.listing && booking.listing.image && booking.listing.image.url ? booking.listing.image.url : 'https://images.unsplash.com/photo-1505691938895-1758d7feb511' %>"
+                      class="img-fluid rounded-start booking-thumb"
+                      alt="<%= booking.listing ? booking.listing.title : 'Listing unavailable' %>"
+                    />
+                  </div>
+                  <div class="col-md-9">
+                    <div class="card-body p-3 p-md-4">
+                      <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                        <div>
+                          <h5 class="card-title fw-bold mb-1">
+                            <% if (booking.listing) { %>
+                              <a href="/listings/<%= booking.listing._id %>" class="text-decoration-none text-dark">
+                                <%= booking.listing.title %>
+                              </a>
+                            <% } else { %>
+                              <span class="text-muted">Property no longer available</span>
+                            <% } %>
+                          </h5>
+                          <% if (booking.listing) { %>
+                            <p class="text-muted small mb-0">
+                              <i class="fa-solid fa-location-dot me-1 text-danger"></i>
+                              <%= booking.listing.city && booking.listing.state ? `${booking.listing.city}, ${booking.listing.state}` : `${booking.listing.location}, ${booking.listing.country}` %>
+                              <% if (booking.listing.owner) { %>
+                                &nbsp;&bull;&nbsp; Host: <strong><%= booking.listing.owner.username %></strong>
+                              <% } %>
+                            </p>
+                          <% } %>
+                        </div>
+                        <span class="badge <%= statusBadgeClass(booking.status) %> px-3 py-2 fs-6">
+                          <%= booking.status %>
+                        </span>
+                      </div>
+
+                      <div class="row g-2 my-3 text-muted small">
+                        <div class="col-6 col-sm-3">
+                          <div class="fw-semibold text-dark">Check-in</div>
+                          <div><%= formatBookingDate(booking.checkIn) %></div>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                          <div class="fw-semibold text-dark">Check-out</div>
+                          <div><%= formatBookingDate(booking.checkOut) %></div>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                          <div class="fw-semibold text-dark">Stay & Guests</div>
+                          <div><%= booking.nights %> night<%= booking.nights === 1 ? "" : "s" %> &bull; <%= booking.guests %> guest<%= booking.guests === 1 ? "" : "s" %></div>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                          <div class="fw-semibold text-dark">Total Amount</div>
+                          <div class="fw-bold text-dark fs-6">₹ <%= booking.totalPrice.toLocaleString("en-IN") %></div>
+                        </div>
+                      </div>
+
+                      <div class="d-flex flex-wrap gap-2 align-items-center">
+                        <a href="/bookings/<%= booking._id %>" class="btn btn-outline-dark btn-sm">
+                          <i class="fa-solid fa-receipt me-1"></i>Booking Details
+                        </a>
+                        <% if (booking.listing) { %>
+                          <a href="/listings/<%= booking.listing._id %>" class="btn btn-outline-secondary btn-sm">
+                            View Property
+                          </a>
+                        <% } %>
+                        <% if (booking.status === "Pending") { %>
+                          <form
+                            action="/bookings/<%= booking._id %>/cancel?_method=PATCH"
+                            method="POST"
+                            class="d-inline"
+                            onsubmit="return confirm('Are you sure you want to cancel this booking?')"
+                          >
+                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                              <i class="fa-solid fa-xmark me-1"></i>Cancel Booking
+                            </button>
+                          </form>
+                        <% } %>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          <% } %>
+        </div>
+      <% } %>
+    </div>
+
+    <!-- Tab 2: Property Owner Requests -->
+    <div
+      class="tab-pane fade <%= activeTab === 'requests' ? 'show active' : '' %>"
+      id="requests-pane"
+      role="tabpanel"
+      aria-labelledby="requests-tab"
+    >
+      <% if (ownerRequests.length === 0) { %>
+        <div class="card border-0 shadow-sm text-center py-5 px-3">
+          <div class="card-body">
+            <i class="fa-solid fa-inbox fa-3x text-muted mb-3"></i>
+            <h4 class="fw-semibold">No booking requests yet</h4>
+            <p class="text-muted mb-4">When travellers request to book properties you host, their requests will appear here for approval.</p>
+            <a href="/listings/new" class="btn btn-dark px-4">Add a Listing</a>
+          </div>
+        </div>
+      <% } else { %>
+        <div class="row g-4">
+          <% for (let reqBooking of ownerRequests) { %>
+            <div class="col-12">
+              <div class="card border-0 shadow-sm booking-card">
+                <div class="card-body p-3 p-md-4">
+                  <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+                    <div>
+                      <h5 class="fw-bold mb-1">
+                        <% if (reqBooking.listing) { %>
+                          <a href="/listings/<%= reqBooking.listing._id %>" class="text-decoration-none text-dark">
+                            <%= reqBooking.listing.title %>
+                          </a>
+                        <% } else { %>
+                          <span class="text-muted">Deleted Property</span>
+                        <% } %>
+                      </h5>
+                      <p class="text-muted small mb-0">
+                        <i class="fa-regular fa-user me-1"></i>
+                        Guest: <strong><%= reqBooking.user ? reqBooking.user.username : "Unknown" %></strong>
+                        <% if (reqBooking.user && reqBooking.user.email) { %>
+                          (<%= reqBooking.user.email %>)
+                        <% } %>
+                      </p>
+                    </div>
+                    <span class="badge <%= statusBadgeClass(reqBooking.status) %> px-3 py-2 fs-6">
+                      <%= reqBooking.status %>
+                    </span>
+                  </div>
+
+                  <div class="row g-2 mb-3 text-muted small">
+                    <div class="col-6 col-sm-3">
+                      <div class="fw-semibold text-dark">Check-in</div>
+                      <div><%= formatBookingDate(reqBooking.checkIn) %></div>
+                    </div>
+                    <div class="col-6 col-sm-3">
+                      <div class="fw-semibold text-dark">Check-out</div>
+                      <div><%= formatBookingDate(reqBooking.checkOut) %></div>
+                    </div>
+                    <div class="col-6 col-sm-3">
+                      <div class="fw-semibold text-dark">Stay & Guests</div>
+                      <div><%= reqBooking.nights %> night<%= reqBooking.nights === 1 ? "" : "s" %> &bull; <%= reqBooking.guests %> guest<%= reqBooking.guests === 1 ? "" : "s" %></div>
+                    </div>
+                    <div class="col-6 col-sm-3">
+                      <div class="fw-semibold text-dark">Total Payout</div>
+                      <div class="fw-bold text-dark fs-6">₹ <%= reqBooking.totalPrice.toLocaleString("en-IN") %></div>
+                    </div>
+                  </div>
+
+                  <div class="d-flex flex-wrap gap-2 align-items-center">
+                    <a href="/bookings/<%= reqBooking._id %>" class="btn btn-outline-dark btn-sm">
+                      <i class="fa-solid fa-receipt me-1"></i>Details
+                    </a>
+                    <% if (reqBooking.status === "Pending") { %>
+                      <form
+                        action="/bookings/<%= reqBooking._id %>/confirm?_method=PATCH"
+                        method="POST"
+                        class="d-inline"
+                      >
+                        <button type="submit" class="btn btn-success btn-sm">
+                          <i class="fa-solid fa-check me-1"></i>Accept Booking
+                        </button>
+                      </form>
+                      <form
+                        action="/bookings/<%= reqBooking._id %>/reject?_method=PATCH"
+                        method="POST"
+                        class="d-inline"
+                        onsubmit="return confirm('Reject this booking request?')"
+                      >
+                        <button type="submit" class="btn btn-outline-danger btn-sm">
+                          <i class="fa-solid fa-ban me-1"></i>Reject
+                        </button>
+                      </form>
+                    <% } %>
+                  </div>
+                </div>
+              </div>
+            </div>
+          <% } %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</div>
